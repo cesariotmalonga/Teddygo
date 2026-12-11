@@ -13,6 +13,13 @@ export type Driver = {
   verified: string[];
 };
 
+/**
+ * Crédit commissions prépayé d'un chauffeur. Sert uniquement à payer les frais TEDDYGO des
+ * réservations en liquide ; il ne se retire pas. `held` = frais réservés pour des places déjà
+ * réservées en liquide et pas encore effectuées. Disponible = balance − held, jamais négatif.
+ */
+export type DriverCredit = { balance: number; held: number };
+
 export type Place = {
   id: string;
   name: string;
@@ -50,7 +57,9 @@ export type Booking = {
   phone?: string;
   code: string; // code de prise en charge à donner au conducteur
   status: 'confirmed' | 'pending';
+  /** Total payé par le passager (prix × places + frais). */
   total: number;
+  /** Frais TEDDYGO de la réservation (frais par place × places). */
   fee: number;
 };
 
@@ -59,7 +68,9 @@ export type Review = { id: string; author: string; when: string; text: string; r
 export type WalletTx = {
   id: string;
   day: 'today' | 'yesterday';
-  kind: 'trip_momo' | 'trip_cash' | 'withdrawal';
+  /** Gains (retirables) ou crédit commissions (prépayé). */
+  account?: 'earnings' | 'credit';
+  kind: 'trip_momo' | 'trip_cash' | 'withdrawal' | 'topup' | 'commission' | 'commission_hold' | 'commission_release';
   title: string;
   subtitle: string;
   amount: number;

@@ -5,6 +5,8 @@ import { AppText, Avatar, Card, Divider, Rating, RouteDots, Tag } from '@/compon
 import { driverById, placeById, pointById } from '@/data/mock';
 import type { Booking, Trip } from '@/data/types';
 import { hhmm, plural, relativeDay } from '@/lib/format';
+import { commissionFor } from '@/config/pricing';
+import { useAppState } from '@/state/AppState';
 import { fontFamily } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -14,7 +16,9 @@ export function arrival(t: Trip) {
 
 /** Carte de trajet dans la liste des résultats (écran 3). */
 export function TripCard({ trip, onPress }: { trip: Trip; onPress: () => void }) {
+  const { creditOf } = useAppState();
   const driver = driverById(trip.driverId);
+  const cashOk = creditOf(trip.driverId).available >= commissionFor(1);
   const from = pointById(trip.fromPointId);
   const to = placeById(trip.toPlaceId);
   if (!driver || !from || !to) return null;
@@ -61,7 +65,7 @@ export function TripCard({ trip, onPress }: { trip: Trip; onPress: () => void })
         </AppText>
       </View>
       <View style={styles.tags}>
-        <Tag icon={Banknote} label="Liquide" />
+        {cashOk ? <Tag icon={Banknote} label="Liquide" /> : null}
         {trip.mobileMoney ? <Tag icon={Smartphone} label="Mobile Money" tone="blue" /> : null}
         {trip.instant ? <Tag icon={Zap} label="Instantanée" tone="green" /> : null}
         {trip.womenOnly ? <Tag label="Femmes uniquement" tone="warn" /> : null}

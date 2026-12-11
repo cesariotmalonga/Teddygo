@@ -3,7 +3,7 @@
  * Noms, plaques, prix, notes et montants sont inventés. Ils seront remplacés par Supabase.
  */
 import { COTONOU_SEED } from '@/features/meeting-points/seed-cotonou';
-import type { Driver, Place, Review, Trip, WalletTx } from './types';
+import type { Driver, DriverCredit, Place, Review, Trip, WalletTx } from './types';
 
 export const ME = {
   firstName: 'César',
@@ -84,6 +84,21 @@ export const DEPARTURES_TODAY: Record<string, number> = {
   'ctn-pk3': 4,
 };
 
+/**
+ * Crédit commissions de départ par chauffeur (fictif). Koffi = le chauffeur « moi » du portefeuille.
+ * Mireille n'a plus de crédit : ses trajets ne se réservent qu'en Mobile Money.
+ * Serge n'a que 100 FCFA : une seule place réservable en liquide.
+ */
+export const INITIAL_CREDITS: Record<string, DriverCredit> = {
+  koffi: { balance: 1500, held: 0 },
+  aicha: { balance: 3000, held: 0 },
+  serge: { balance: 100, held: 0 },
+  mireille: { balance: 0, held: 0 },
+};
+
+/** Le chauffeur dont on affiche le portefeuille dans la version d'essai. */
+export const ME_DRIVER_ID = 'koffi';
+
 export const WALLET = {
   balance: 24500,
   pending: 2100,
@@ -95,8 +110,10 @@ export const WALLET = {
   history: [
     { id: 'w1', day: 'today', kind: 'trip_momo', title: 'Godomey → Ganhi', subtitle: '3 passagers · Mobile Money', amount: 2100 },
     { id: 'w2', day: 'today', kind: 'trip_cash', title: 'Godomey → Ganhi', subtitle: '1 passager · payé en liquide', amount: 700 },
+    { id: 'w2c', day: 'today', account: 'credit', kind: 'commission', title: 'Frais TEDDYGO · 1 place en liquide', subtitle: 'Prélevé sur le crédit commissions', amount: -100 },
     { id: 'w3', day: 'today', kind: 'withdrawal', title: 'Retrait MTN MoMo', subtitle: 'Reçu en 3 min', amount: -20000 },
     { id: 'w4', day: 'yesterday', kind: 'trip_momo', title: 'Ganhi → Godomey', subtitle: '2 passagers · Mobile Money', amount: 1400 },
+    { id: 'w5', day: 'yesterday', account: 'credit', kind: 'topup', title: 'Recharge du crédit', subtitle: 'MTN MoMo', amount: 1000 },
   ] satisfies WalletTx[],
 };
 

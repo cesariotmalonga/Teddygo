@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
-import { Check, ChevronDown, Luggage, MapPin, Minus, Plus, Smartphone, Zap } from 'lucide-react-native';
+import { Banknote, Check, ChevronDown, Luggage, MapPin, Minus, Plus, Smartphone, Zap } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Card, Chip, Divider, Icon, Screen, Toggle } from '@/components/ui';
 import { roadDistanceKm } from '@/config/map';
-import { priceRange } from '@/config/pricing';
-import { MEETING_POINTS, PLACES } from '@/data/mock';
+import { commissionFor, priceRange } from '@/config/pricing';
+import { ME_DRIVER_ID, MEETING_POINTS, PLACES } from '@/data/mock';
 import { POINT_ICON } from '@/features/meeting-points/pointIcon';
 import { fcfa, plural } from '@/lib/format';
 import { useAppState } from '@/state/AppState';
@@ -20,7 +20,7 @@ const LUGGAGE = ['1 petit bagage', '1 bagage moyen', '2 bagages'];
 export default function Proposer() {
   const router = useRouter();
   const { colors } = useTheme();
-  const { publishTrip } = useAppState();
+  const { publishTrip, creditOf } = useAppState();
 
   const [fromId, setFromId] = useState('ctn-terminus-godomey');
   const [toId, setToId] = useState('ganhi-poste');
@@ -51,12 +51,15 @@ export default function Proposer() {
       .map((x) => x.p);
   }, [from, to]);
 
+  const credit = creditOf(ME_DRIVER_ID);
+  const cashSeats = Math.min(seats, Math.floor(credit.available / (commissionFor(1) || 1)));
+
   const publish = () => {
     const d = new Date();
     if (!today) d.setDate(d.getDate() + 1);
     d.setHours(TIMES[timeIdx][0], TIMES[timeIdx][1], 0, 0);
     publishTrip({
-      driverId: 'koffi',
+      driverId: ME_DRIVER_ID,
       fromPointId: from.id,
       toPlaceId: to.id,
       departure: d,
@@ -196,7 +199,7 @@ export default function Proposer() {
           <Icon icon={Smartphone} size={20} color={colors.info} />
           <View style={{ flex: 1 }}>
             <AppText style={styles.bold15}>Accepter le Mobile Money</AppText>
-            <AppText variant="xs">Le liquide est toujours accepté</AppText>
+            <AppText variant="xs">Le liquide dépend de votre crédit commissions</AppText>
           </View>
           <Toggle on={momo} onChange={setMomo} label="Accepter le Mobile Money" />
         </View>
@@ -213,7 +216,22 @@ export default function Proposer() {
         </Pressable>
       </Card>
 
-      <Button style={{ marginTop: 20 }} label="Publier le trajet" onPress={publish} />
+      <Card
+        onPress={() => router.navigate('/portefeuille')}
+        style={[styles.setting, { marginTop: 12, backgroundColor: cashSeats < seats ? colors.warnBg : colors.surface, borderColor: cashSeats < seats ? colors.warnBg : colors.border }]}>
+        <Icon icon={Banknote} size={20} color={cashSeats < seats ? colors.warn : colors.green} />
+        <View style={{ flex: 1 }}>
+          <AppText style={styles.bold15}>
+            {cashSeats >= seats ? 'Liquide accepté sur toutes vos places' : cashSeats > 0 ? `Liquide possible sur ${plural(cashSeats, 'place', 'places')} sur ${seats}` : 'Liquide indisponible'}
+          </AppText>
+          <AppText variant="xs" tone={cashSeats < seats ? 'warn' : 'muted'}>
+            Crédit commissions : {fcfa(credit.available)} · {fcfa(commissionFor(1))} par place payée en liquide
+            {cashSeats < seats ? (momo ? '. Les autres places restent réservables en Mobile Money. Rechargez dans le portefeuille.' : '. Rechargez dans le portefeuille ou acceptez le Mobile Money.') : ''}
+          </AppText>
+        </View>
+      </Card>
+
+      <Button style={{ marginTop: 20 }} label="Publier le trajet" disabled={cashSeats === 0 && !momo} onPress={publish} />
       <AppText variant="xs" style={{ marginTop: 8, textAlign: 'center' }}>
         {plural(seats, 'place', 'places')} · {stops.length ? `${plural(stops.length, 'arrêt', 'arrêts')} possible${stops.length > 1 ? 's' : ''}` : 'sans arrêt'}
       </AppText>

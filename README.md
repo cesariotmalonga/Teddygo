@@ -45,7 +45,11 @@ Pas besoin de `.env` pour l'instant : l'app tourne entièrement avec des **donn�
   → paiement liquide ou Mobile Money (simulé) → code de prise en charge
 - Carte des points de rassemblement de Cotonou avec filtres et fiche du point (`src/features/map`)
 - Parcours conducteur : proposer un trajet (prix conseillé 50 FCFA/km), portefeuille, profil conducteur
-- Frais de réservation 100 FCFA (modèle B du plan), désactivables par un seul interrupteur (`src/config/pricing.ts`)
+- Frais TEDDYGO de 100 FCFA par place (modèle B du plan), désactivables par un seul interrupteur (`src/config/pricing.ts`)
+- Crédit commissions des chauffeurs : en liquide, le passager remet tout au chauffeur et les frais sont pris sur
+  son crédit prépayé (réservés à la réservation, prélevés à la montée, rendus si annulation). Sans crédit suffisant,
+  le liquide est indisponible et le trajet reste réservable en Mobile Money. Recharge en Mobile Money ou depuis les gains.
+  Règles côté base : `supabase/migrations/0002_driver_credit.sql`
 - Config multi-pays Bénin / Côte d'Ivoire, montants en XOF entiers (`src/config/countries.ts`)
 - Schéma Supabase : pays, villes, points de rassemblement (avec recherche par distance), profils, règles de sécurité
 

@@ -45,7 +45,7 @@ export default function Confirmation() {
       <Card style={{ marginTop: 12, padding: 14 }}>
         <AppText variant="small">
           {booking.payment === 'cash'
-            ? `À payer en liquide au conducteur : ${fcfa(booking.total - booking.fee)}. Frais de réservation : ${fcfa(booking.fee)}.`
+            ? `À remettre en liquide au conducteur : ${fcfa(booking.total)}, frais de réservation de ${fcfa(booking.fee)} compris.`
             : `Payé par ${booking.operator} : ${fcfa(booking.total)} (simulation, aucun argent réel).`}
         </AppText>
       </Card>

@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText, Avatar, Button, Card, Divider, Icon, IconButton, Rating, Tag } from '@/components/ui';
 import { roadDistanceKm } from '@/config/map';
+import { commissionFor } from '@/config/pricing';
 import { driverById, placeById, pointById } from '@/data/mock';
 import { usePosition } from '@/features/location/PositionProvider';
 import { AppMap } from '@/features/map/AppMap';
@@ -19,7 +20,7 @@ export default function DetailTrajet() {
   const router = useRouter();
   const { colors } = useTheme();
   const { id, seats, bags } = useLocalSearchParams<{ id: string; seats?: string; bags?: string }>();
-  const { trips, bookings } = useAppState();
+  const { trips, bookings, creditOf } = useAppState();
   const position = usePosition();
   const trip = trips.find((t) => t.id === id);
   const driver = trip && driverById(trip.driverId);
@@ -36,6 +37,8 @@ export default function DetailTrajet() {
   }
 
   const booking = bookings.find((b) => b.tripId === trip.id);
+  const cashOk = creditOf(trip.driverId).available >= commissionFor(1);
+  const payLabel = [cashOk && 'liquide', trip.mobileMoney && 'Mobile Money'].filter(Boolean).join(' ou ') || 'aucun paiement disponible';
   const walkKm = roadDistanceKm(position.coords, from.coords);
   const center: [number, number] = [(from.coords[0] + to.coords[0]) / 2, (from.coords[1] + to.coords[1]) / 2];
 
@@ -136,7 +139,7 @@ export default function DetailTrajet() {
       <SafeAreaView edges={['bottom']} style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
         <View style={{ flex: 1 }}>
           <AppText variant="amount">{fcfa(trip.price)}</AppText>
-          <AppText variant="xs">par place · liquide{trip.mobileMoney ? ' ou Mobile Money' : ''}</AppText>
+          <AppText variant="xs">par place · {payLabel}</AppText>
         </View>
         {booking ? (
           <Pressable onPress={() => router.navigate('/trajets')}>

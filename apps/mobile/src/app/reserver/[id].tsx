@@ -5,11 +5,11 @@ import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react
 
 import { AppText, Avatar, Button, Card, Chip, Divider, Icon, Radio, Screen } from '@/components/ui';
 import { DEFAULT_COUNTRY } from '@/config/countries';
-import { bookingFee } from '@/config/pricing';
+import { commissionFor } from '@/config/pricing';
 import { ME, driverById, placeById, pointById } from '@/data/mock';
 import type { PaymentChoice } from '@/data/types';
 import { fcfa, hhmm, plural, relativeDay } from '@/lib/format';
-import { useAppState } from '@/state/AppState';
+import { InsufficientCreditError, useAppState } from '@/state/AppState';
 import { fontFamily } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -18,11 +18,11 @@ export default function Reserver() {
   const router = useRouter();
   const { colors } = useTheme();
   const params = useLocalSearchParams<{ id: string; seats?: string; bags?: string }>();
-  const { trips, book } = useAppState();
+  const { trips, book, creditOf } = useAppState();
   const trip = trips.find((t) => t.id === params.id);
 
   const [seats, setSeats] = useState(Math.min(Number(params.seats ?? 1), trip?.seatsLeft ?? 1));
-  const [payment, setPayment] = useState<PaymentChoice>(trip?.mobileMoney ? 'mobile_money' : 'cash');
+  const [choice, setPayment] = useState<PaymentChoice>(trip?.mobileMoney ? 'mobile_money' : 'cash');
   const [operator, setOperator] = useState(DEFAULT_COUNTRY.mobileMoneyOperators[0]);
   const [phone, setPhone] = useState(ME.momoNumber);
   const [waiting, setWaiting] = useState(false);
@@ -32,13 +32,23 @@ export default function Reserver() {
   const from = pointById(trip.fromPointId)!;
   const to = placeById(trip.toPlaceId)!;
   const bags = Number(params.bags ?? 1);
-  const fee = bookingFee('urban');
+  const fee = commissionFor(seats);
   const total = seats * trip.price + fee;
   const phoneOk = phone.replace(/\D/g, '').length >= 8;
+  // Le liquide n'est proposé que si le crédit commissions du chauffeur couvre les frais de ces places.
+  const cashOk = creditOf(trip.driverId).available >= fee;
+  const payment: PaymentChoice = choice === 'cash' && !cashOk && trip.mobileMoney ? 'mobile_money' : choice;
+  const canPay = payment === 'cash' ? cashOk : trip.mobileMoney && phoneOk;
 
   const confirm = () => {
     const doBook = () => {
-      const b = book({ tripId: trip.id, seats, bags, payment, operator: payment === 'mobile_money' ? operator : undefined, phone: payment === 'mobile_money' ? phone : undefined, total, fee, instant: trip.instant });
+      let b;
+      try {
+        b = book({ tripId: trip.id, seats, bags, payment, operator: payment === 'mobile_money' ? operator : undefined, phone: payment === 'mobile_money' ? phone : undefined, total, fee, instant: trip.instant });
+      } catch (e) {
+        if (e instanceof InsufficientCreditError) setWaiting(false);
+        return;
+      }
       router.replace({ pathname: '/confirmation', params: { booking: b.id } });
     };
     if (payment === 'mobile_money') {
@@ -54,7 +64,7 @@ export default function Reserver() {
       footer={
         <View style={styles.row}>
           <Button variant="secondary" label="Retour" style={{ width: 110 }} onPress={() => router.back()} />
-          <Button style={{ flex: 1 }} label={`Confirmer · ${fcfa(total)}`} disabled={waiting || (payment === 'mobile_money' && !phoneOk)} onPress={confirm} />
+          <Button style={{ flex: 1 }} label={`Confirmer · ${fcfa(total)}`} disabled={waiting || !canPay} onPress={confirm} />
         </View>
       }>
       <Card style={[styles.row, { padding: 12, gap: 12 }]}>
@@ -82,13 +92,20 @@ export default function Reserver() {
         Moyen de paiement
       </AppText>
       <Card style={{ marginTop: 10, overflow: 'hidden' }}>
-        <Pressable accessibilityRole="radio" accessibilityState={{ checked: payment === 'cash' }} onPress={() => setPayment('cash')} style={[styles.method, payment === 'cash' && { backgroundColor: colors.greenBg }]}>
+        <Pressable
+          accessibilityRole="radio"
+          accessibilityState={{ checked: payment === 'cash', disabled: !cashOk }}
+          disabled={!cashOk}
+          onPress={() => setPayment('cash')}
+          style={[styles.method, payment === 'cash' && { backgroundColor: colors.greenBg }, !cashOk && { opacity: 0.5 }]}>
           <View style={[styles.methodIcon, { backgroundColor: payment === 'cash' ? colors.surface : colors.surfaceMuted }]}>
             <Icon icon={Banknote} size={20} color={colors.text} />
           </View>
           <View style={{ flex: 1 }}>
             <AppText style={styles.methodTitle}>Liquide</AppText>
-            <AppText variant="xs">À remettre au conducteur à l'arrivée</AppText>
+            <AppText variant="xs">
+              {cashOk ? `${fcfa(total)} à remettre au conducteur à l'arrivée` : 'Indisponible : le conducteur doit recharger son crédit TEDDYGO'}
+            </AppText>
           </View>
           <Radio on={payment === 'cash'} />
         </Pressable>
@@ -138,6 +155,15 @@ export default function Reserver() {
         </View>
       </Card>
 
+      {!cashOk && !trip.mobileMoney ? (
+        <View style={[styles.info, { backgroundColor: colors.warnBg }]}>
+          <Icon icon={Info} size={18} color={colors.warn} />
+          <AppText variant="small" tone="warn" style={{ flex: 1 }}>
+            Ce trajet ne peut pas être réservé pour l'instant. Essayez avec moins de places ou choisissez un autre trajet.
+          </AppText>
+        </View>
+      ) : null}
+
       {payment === 'mobile_money' ? (
         <View style={[styles.info, { backgroundColor: colors.infoBg }]}>
           <Icon icon={Info} size={18} color={colors.info} />
@@ -158,7 +184,7 @@ export default function Reserver() {
         </View>
         {fee ? (
           <View style={styles.line}>
-            <AppText variant="small">Frais de réservation</AppText>
+            <AppText variant="small">Frais de réservation ({plural(seats, 'place', 'places')})</AppText>
             <AppText variant="small" tone="default">
               {fcfa(fee)}
             </AppText>
@@ -166,7 +192,7 @@ export default function Reserver() {
         ) : null}
         <Divider style={{ marginVertical: 6 }} />
         <View style={[styles.line, { height: 32 }]}>
-          <AppText variant="h3">Total</AppText>
+          <AppText variant="h3">{payment === 'cash' ? 'Total à remettre' : 'Total'}</AppText>
           <AppText style={{ fontFamily: fontFamily.extrabold, fontSize: 20 }}>{fcfa(total)}</AppText>
         </View>
       </Card>
