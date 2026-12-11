@@ -11,4 +11,6 @@ export type MeetingPoint = {
   landmark?: string;
   /** false = import OSM ou approximatif, à confirmer sur le terrain. */
   verified: boolean;
+  /** Éclairé la nuit (relevé terrain). */
+  lit?: boolean;
 };
