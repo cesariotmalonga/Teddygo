@@ -31,7 +31,9 @@ export default function Portefeuille() {
   const low = seatsCovered < LOW_CREDIT_SEATS;
   const list = ledger.filter((t) => (t.account ?? 'earnings') === tab);
 
-  const info = (title: string, msg: string) => (Platform.OS === 'web' ? window.alert(`${title}\n\n${msg}`) : Alert.alert(title, msg));
+  // Sur le web (et dans un cadre de navigateur), window.alert peut être bloqué : on affiche un encart dans la page.
+  const [notice, setNotice] = useState<{ title: string; msg: string } | null>(null);
+  const info = (title: string, msg: string) => (Platform.OS === 'web' ? setNotice({ title, msg }) : Alert.alert(title, msg));
 
   const withdraw = () => {
     const sent = withdrawEarnings();
@@ -69,6 +71,18 @@ export default function Portefeuille() {
           }
         />
       </View>
+
+      {notice ? (
+        <Card style={{ marginTop: 12, padding: 14, gap: 4 }} onPress={() => setNotice(null)}>
+          <AppText variant="label">{notice.title}</AppText>
+          <AppText variant="small" tone="default">
+            {notice.msg}
+          </AppText>
+          <AppText variant="xs" tone="green" weight="bold" style={{ marginTop: 4 }}>
+            Fermer
+          </AppText>
+        </Card>
+      ) : null}
 
       <View style={[styles.balance, { backgroundColor: brand.green }]}>
         <AppText style={[styles.balanceLabel, { color: brand.ink }]}>Gains disponibles</AppText>
