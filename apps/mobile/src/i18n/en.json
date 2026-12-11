@@ -1,0 +1,23 @@
+{
+  "home": {
+    "greeting": "Where are you going today?",
+    "search": "Find a ride",
+    "publish": "Offer a ride",
+    "nearby": "Nearby meeting points"
+  },
+  "meetingPoints": {
+    "types": {
+      "gare_routiere": "Bus station",
+      "carrefour": "Junction",
+      "station": "Fuel station",
+      "marche": "Market",
+      "repere": "Landmark"
+    },
+    "toVerify": "To verify",
+    "distance": "{{km}} km away"
+  },
+  "location": {
+    "denied": "Turn on location to see meeting points near you.",
+    "allow": "Allow"
+  }
+}

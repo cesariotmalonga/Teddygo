@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "TEDDYGO",
+    "slug": "teddygo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "teddygo",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "app.teddygo.mobile",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "TEDDYGO utilise ta position pour te montrer les points de rassemblement proches et suivre le trajet en cours."
+      }
+    },
+    "android": {
+      "package": "app.teddygo.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#57BD5D",
+        "foregroundImage": "./assets/images/icon.png"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#57BD5D",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200
+        }
+      ],
+      "expo-localization",
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "TEDDYGO utilise ta position pour te montrer les points de rassemblement proches."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

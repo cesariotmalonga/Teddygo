@@ -1,0 +1,23 @@
+{
+  "home": {
+    "greeting": "Où vas-tu aujourd'hui ?",
+    "search": "Rechercher un trajet",
+    "publish": "Proposer un trajet",
+    "nearby": "Points de rassemblement proches"
+  },
+  "meetingPoints": {
+    "types": {
+      "gare_routiere": "Gare routière",
+      "carrefour": "Carrefour",
+      "station": "Station-service",
+      "marche": "Marché",
+      "repere": "Repère"
+    },
+    "toVerify": "À vérifier",
+    "distance": "à {{km}} km"
+  },
+  "location": {
+    "denied": "Active la localisation pour voir les points proches de toi.",
+    "allow": "Autoriser"
+  }
+}
